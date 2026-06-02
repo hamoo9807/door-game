@@ -937,11 +937,11 @@ body.loading .end-overlay { display: none; }
   pointer-events: none;
 }
 @keyframes idleShrink {
-  0% { opacity: 1; filter: none; }
-  30% { opacity: 0.8; filter: saturate(0.8) brightness(0.9); }
-  60% { opacity: 0.5; filter: saturate(0.5) brightness(0.7); }
-  85% { opacity: 0.25; filter: saturate(0.2) brightness(0.5); }
-  100% { opacity: 0.1; filter: saturate(0.1) brightness(0.4); }
+  0% { opacity: 1; scale: 1; filter: none; }
+  30% { opacity: 0.8; scale: 0.88; filter: saturate(0.8) brightness(0.9); }
+  60% { opacity: 0.5; scale: 0.7; filter: saturate(0.5) brightness(0.7); }
+  85% { opacity: 0.25; scale: 0.5; filter: saturate(0.2) brightness(0.5); }
+  100% { opacity: 0.1; scale: 0.35; filter: saturate(0.1) brightness(0.4); }
 }
 @keyframes idleShake {
   0%, 100% { transform: translate(0, 0); }
