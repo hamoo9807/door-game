@@ -928,6 +928,34 @@ body.loading .end-overlay { display: none; }
     z-index: -2;
 }
 
+.door.idle {
+  animation: idleShrink 12s ease-in forwards, idleShake 0.3s ease-in-out 8s infinite;
+  pointer-events: auto;
+}
+.door.idle.vanished {
+  animation: idleVanishFinal 0.6s ease-in forwards;
+  pointer-events: none;
+}
+@keyframes idleShrink {
+  0% { opacity: 1; filter: none; }
+  30% { opacity: 0.8; filter: saturate(0.8) brightness(0.9); }
+  60% { opacity: 0.5; filter: saturate(0.5) brightness(0.7); }
+  85% { opacity: 0.25; filter: saturate(0.2) brightness(0.5); }
+  100% { opacity: 0.1; filter: saturate(0.1) brightness(0.4); }
+}
+@keyframes idleShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-2px, 1px); }
+  40% { transform: translate(2px, -1px); }
+  60% { transform: translate(-1px, 2px); }
+  80% { transform: translate(1px, -2px); }
+}
+@keyframes idleVanishFinal {
+  0% { opacity: 0.1; transform: scale(0.3); }
+  50% { opacity: 0.05; transform: scale(0.15) rotate(10deg); }
+  100% { opacity: 0; transform: scale(0) rotate(20deg); }
+}
+
 </style>
 </head>
 <body>
@@ -1178,6 +1206,49 @@ function initState() {
     clickCount: [0, 0, 0], totalReward: [0, 0, 0],
     gameOver: false, comboCount: 0
   };
+}
+
+var IDLE_DELAY = 4;
+var IDLE_VANISH_DELAY = 16;
+var doorIdleTimers = [null, null, null];
+var doorVanishTimers = [null, null, null];
+var doorIsIdle = [false, false, false];
+var doorIsVanished = [false, false, false];
+
+function startDoorIdle(index) {
+  clearDoorIdle(index);
+  var door = document.getElementById('door-' + index);
+  if (!door || door.classList.contains('disabled')) return;
+  doorIsIdle[index] = false;
+  doorIsVanished[index] = false;
+  door.classList.remove('idle', 'vanished');
+  doorIdleTimers[index] = setTimeout(function() {
+    doorIsIdle[index] = true;
+    door.classList.add('idle');
+    doorVanishTimers[index] = setTimeout(function() {
+      doorIsVanished[index] = true;
+      door.classList.add('vanished');
+    }, (IDLE_VANISH_DELAY - IDLE_DELAY) * 1000);
+  }, IDLE_DELAY * 1000);
+}
+
+function clearDoorIdle(index) {
+  if (doorIdleTimers[index]) { clearTimeout(doorIdleTimers[index]); doorIdleTimers[index] = null; }
+  if (doorVanishTimers[index]) { clearTimeout(doorVanishTimers[index]); doorVanishTimers[index] = null; }
+}
+
+function resetDoorIdle(index) {
+  var door = document.getElementById('door-' + index);
+  if (door) door.classList.remove('idle', 'vanished');
+  startDoorIdle(index);
+}
+
+function startAllIdle() {
+  for (var i = 0; i < DOOR_COUNT; i++) startDoorIdle(i);
+}
+
+function clearAllIdle() {
+  for (var i = 0; i < DOOR_COUNT; i++) clearDoorIdle(i);
 }
 
 // ===== DOM =====
@@ -1463,7 +1534,7 @@ function animateCounter(el, from, to, duration) {
 // ===== Core Logic =====
 function onDoorClick(index, e) {
   if (state.gameOver || state.clicksLeft <= 0) return;
-
+  resetDoorIdle(index);
   var doorEl = document.getElementById('door-' + index);
   createRipple(doorEl, e);
 
@@ -1598,6 +1669,8 @@ function updateUI() {
       if (state.currentDoor === i) door.classList.add('active');
     }
     if (state.clicksLeft <= 0) door.classList.add('disabled');
+    if (doorIsVanished[i]) door.classList.add('idle', 'vanished');
+    else if (doorIsIdle[i]) door.classList.add('idle');
   }
 
   // Update door progress bars
@@ -1744,7 +1817,7 @@ function restartGame() {
   initState();
   buildDoors();
   updateUI();
-  // Reset warning styles
+  startAllIdle();
   clicksLeftEl.style.color = '#64ffda';
   clicksLeftEl.style.textShadow = '0 0 15px rgba(100,255,218,0.3)';
 }
@@ -1761,6 +1834,7 @@ document.getElementById('btnStart').addEventListener('click', function() {
     initState();
     buildDoors();
     updateUI();
+    startAllIdle();
   });
 });
 
